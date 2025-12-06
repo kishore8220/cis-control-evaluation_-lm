@@ -1,0 +1,244 @@
+{
+  "controls": [
+    {
+      "id": "1.1",
+      "title": "Ensure DNS server is configured (Automated) Profile Applicability: Level 1",
+      "description": "Fortinet devices use the **Domain Name Service (DNS)** to translate host names into **IP addresses**. To enable DNS lookups, you must specify the **primary DNS server**. The system consults the primary name server first, then the secondary name server if a failure or time-out occurs. You should configure **trusted DNS servers** to prevent **man-in-the-middle attacks**.",
+      "rationale": "The purpose is to use **trusted DNS servers** for the resolution of system hostnames to Internet Protocol (IP) addresses.",
+      "audit": "**In CLI:** Use the `show` command within `config system dns` to verify the configured primary and secondary IP addresses. **In the GUI:** Navigate to **Networks > DNS** to check whether the default FortiGuard DNS or a customized DNS is in use.",
+      "remediation": "**In CLI:** Use `config system dns`, then set the primary and secondary DNS servers, for example: `set primary 8.8.8.8` and `set secondary 8.8.4.4`. **In the GUI:** Go to **Networks > DNS**, click on \"**Specify**\", and enter the primary and secondary DNS server IP addresses."
+    },
+    {
+      "id": "1.2",
+      "title": "Ensure intra-zone traffic is not always allowed (Manual) Profile Applicability: Level 1",
+      "description": "This is to make sure that only specific, authorized traffic is allowed between networks in the same zone.",
+      "rationale": "This adds an extra layer of protection between different networks.",
+      "audit": "**In CLI:** Use `show full` within `config system zone` and verify that `set intrazone deny` is configured. **In the GUI:** Navigate to **Network > Interfaces**, select the zone, click **Edit**, and ensure **Block intra-zone traffic** is enabled.",
+      "remediation": "**In CLI:** Use `config system zone`, then `edit <zone_name>`, and `set intrazone deny`. **In the GUI:** Navigate to **Network > Interfaces**, select the zone, click **Edit**, and enable **Block intra-zone traffic**."
+    },
+    {
+      "id": "1.3",
+      "title": "Ensure Administrative Access is Disabled on WAN Interfaces (Manual) Profile Applicability: Level 1",
+      "description": "Enabling any management-related services on a **WAN interface** is a high risk. Management-related services such as **HTTPS, HTTP, ping, SSH, SNMP, and Radius** should be disabled on WAN.",
+      "rationale": "Management-related services should only be enabled on the management interface. This helps defend the firewall from attacks and reduces the attack surface. For WAN-related services like **IPsec and SSLVPN**, use **local-in-policy** (refer to CIS Section 2.4) to tighten defenses.",
+      "audit": "**In GUI:** Go to **Network > Interfaces**. Identify the WAN interface and validate that HTTPS, HTTP, PING, SSH, SNMP, and Radius Accounting are **not** enabled in the **Administrative Access** section. **In CLI:** Use `show system interface`. Identify the WAN interface and validate that `\"set allowaccess\"` does **not** include `ping`, `https`, `http`, `ssh`, `snmp` or `radius-acct` configured.",
+      "remediation": "**In GUI:** Go to **Network > Interfaces**. Review the WAN interface and disable HTTPS, HTTP, ping, SSH, SNMP, and Radius services. **In CLI:** Use `config system interface`, then `edit <wan_interface_name>`, and remove unwanted services from `set allowaccess`, for example: `set allowaccess snmp ssh` becomes `set allowaccess`."
+    },
+    {
+      "id": "1.4",
+      "title": "Ensure Interface Administrative Access is Configured with Host Limits (Manual) Profile Applicability: Level 2",
+      "description": "You should restrict administrative access to the FortiGate from specific, **trusted host addresses** rather than allowing access from all hosts.",
+      "rationale": "Restricting access to management interfaces reduces the risk of unauthorized access from external or untrusted networks.",
+      "audit": "**In GUI:** Go to **Network > Interfaces**. Identify interfaces with management access enabled and verify that a restricted **Trusted Host** IP/network is configured. **In CLI:** Use `show system interface` and verify that the `set allowaccess` command includes `set restrict-access enable` and the `set trustedhost<N>` command is configured with specific IP addresses.",
+      "remediation": "**In GUI:** Go to **Network > Interfaces**. Select the interface, click **Edit**, enable **Restrict access to trusted hosts**, and configure the trusted host IP/network(s). **In CLI:** Use `config system interface`, then `edit <interface_name>`, `set restrict-access enable`, and configure trusted hosts (e.g., `set trustedhost1 192.168.1.0 255.255.255.0`)."
+    },
+    {
+      "id": "1.5",
+      "title": "Ensure Default Gateway is Configured (Automated) Profile Applicability: Level 1",
+      "description": "The **default gateway** is used to reach external networks (e.g., the internet). This setting is necessary for traffic that doesn't match any other route.",
+      "rationale": "A configured default gateway ensures the FortiGate can communicate with the internet and other external networks, which is essential for operations, updates, and internet-facing policies.",
+      "audit": "**In CLI:** Use `show system settings` and look for the `set gateway` parameter under `config system settings`. **In the GUI:** Go to **Network > Static Routes** and verify that a default route (Destination `0.0.0.0/0.0.0.0`) is configured.",
+      "remediation": "**In CLI:** Use `config system settings` and configure the default gateway (e.g., `set gateway 192.168.1.254`). **In the GUI:** Go to **Network > Static Routes**, click **Create New**, set **Destination** to `0.0.0.0/0.0.0.0`, and set the correct gateway IP."
+    },
+    {
+      "id": "2.1.1",
+      "title": "Ensure a strong local administrator password policy is enforced (Manual) Profile Applicability: Level 1",
+      "description": "Enforcing a strong password policy for local administrator accounts reduces the risk of unauthorized access due to weak passwords.",
+      "rationale": "Strong passwords deter brute-force attacks and unauthorized access to administrative functions.",
+      "audit": "**In CLI:** Use `show system password-policy` and verify that `set status` is `enable` and parameters like `set min-upper-case`, `set min-lower-case`, `set min-number`, `set min-special-character`, and `set min-length` are set to appropriate values. **In the GUI:** Navigate to **System > Admin > Settings** and verify the settings under **Password Policy**.",
+      "remediation": "**In CLI:** Use `config system password-policy`, then `set status enable` and configure the desired complexity requirements. **In the GUI:** Navigate to **System > Admin > Settings**, and configure the **Password Policy** settings."
+    },
+    {
+      "id": "2.1.2",
+      "title": "Ensure the admin username is changed (Manual) Profile Applicability: Level 1",
+      "description": "The default `admin` username is well-known and a common target for attackers. Changing it reduces the attack surface for brute-force and dictionary attacks.",
+      "rationale": "Changing the default administrator username makes it more difficult for attackers to guess or compromise the administrator account.",
+      "audit": "**In CLI:** Use `show system admin` and verify that the name of the administrative user is **not** `admin`. **In the GUI:** Navigate to **System > Admin > Administrators** and verify that no account is named `admin`.",
+      "remediation": "**In CLI:** Use `rename system admin admin_new_name`. **In the GUI:** Navigate to **System > Admin > Administrators**, select the `admin` account, click **Edit**, and change the **User Name**."
+    },
+    {
+      "id": "2.1.3",
+      "title": "Ensure Idle Timeout is Configured (Automated) Profile Applicability: Level 1",
+      "description": "An administrative session should automatically terminate after a period of inactivity to prevent unauthorized access if an administrator leaves a session unattended.",
+      "rationale": "Enforcing an idle timeout minimizes the window of opportunity for an attacker to hijack an unattended, authenticated administrative session.",
+      "audit": "**In CLI:** Use `show system global` and verify the `set admintimeout` value. The recommended value is 5 minutes (300 seconds). **In the GUI:** Navigate to **System > Admin > Settings** and check the **Admin Idle Timeout** setting.",
+      "remediation": "**In CLI:** Use `config system global` and set the desired timeout (e.g., `set admintimeout 300`). **In the GUI:** Navigate to **System > Admin > Settings** and set the **Admin Idle Timeout** to the recommended value."
+    },
+    {
+      "id": "2.1.4",
+      "title": "Ensure an administrative login banner is configured (Manual) Profile Applicability: Level 1",
+      "description": "Configuring a login banner provides legal notification of the system's private nature and provides a warning to unauthorized users.",
+      "rationale": "A login banner can provide legal protection and warns potential attackers that the system is private and unauthorized use is prohibited.",
+      "audit": "**In CLI:** Use `show system global` and verify that `set pre-login-banner` is configured with a suitable legal notice. **In the GUI:** Navigate to **System > Admin > Settings** and check the **Pre-Login Banner** text.",
+      "remediation": "**In CLI:** Use `config system global` and set the banner text (e.g., `set pre-login-banner \"Unauthorized access is prohibited.\"`). **In the GUI:** Navigate to **System > Admin > Settings** and configure the **Pre-Login Banner** text."
+    },
+    {
+      "id": "2.1.5",
+      "title": "Ensure Administrative HTTPS is Configured with Limited TLS Versions (Manual) Profile Applicability: Level 1",
+      "description": "Only use strong, modern **Transport Layer Security (TLS)** versions for administrative access to protect confidentiality and integrity of management traffic.",
+      "rationale": "Limiting the use of older, insecure TLS versions (like TLS 1.0 and 1.1) mitigates risks associated with known vulnerabilities in those protocols.",
+      "audit": "**In CLI:** Use `show system global` and verify that `set admin-ssl-protocol` is set to `tlsv1-2` or `tlsv1-3`. **In the GUI:** Navigate to **System > Admin > Settings** and check the **HTTPS Minimum TLS Version** setting.",
+      "remediation": "**In CLI:** Use `config system global` and set the minimum TLS version (e.g., `set admin-ssl-protocol tlsv1-2`). **In the GUI:** Navigate to **System > Admin > Settings** and set the **HTTPS Minimum TLS Version** to TLS 1.2 or higher."
+    },
+    {
+      "id": "2.1.6",
+      "title": "Ensure Administrative HTTPS is Configured with a Trusted Certificate (Manual) Profile Applicability: Level 1",
+      "description": "Using a **trusted, non-default certificate** for HTTPS administrative access ensures that users can verify the identity of the FortiGate and prevents certificate warnings.",
+      "rationale": "Using a trusted certificate prevents man-in-the-middle attacks and increases user confidence, ensuring administrators are connecting to the genuine FortiGate device.",
+      "audit": "**In CLI:** Use `show system global` and verify that `set admin-server-cert` is **not** set to `Fortinet_Factory`. **In the GUI:** Navigate to **System > Admin > Settings** and check the **Server Certificate** under **Administrative Settings**.",
+      "remediation": "**In CLI:** First, import or generate a trusted certificate, then use `config system global` and `set admin-server-cert <certificate_name>`. **In the GUI:** Navigate to **System > Admin > Settings** and select a trusted certificate from the **Server Certificate** dropdown."
+    },
+    {
+      "id": "2.2.1",
+      "title": "Ensure Two-Factor Authentication is Enabled for Administrative Access (Manual) Profile Applicability: Level 1",
+      "description": "**Two-Factor Authentication (2FA)** adds a necessary layer of security by requiring a second verification factor in addition to a password for all administrative logins.",
+      "rationale": "2FA significantly reduces the risk of unauthorized access even if an attacker compromises a user's password.",
+      "audit": "**In CLI:** Use `show system global` and verify that `set admin-two-factor-authentication` is **not** set to `disable`. **In the GUI:** Navigate to **System > Admin > Settings** and check the **Two-Factor Authentication** setting.",
+      "remediation": "**In CLI:** Use `config system global` and set 2FA to a mechanism like `fortitoken` or `fortitoken-cloud`. **In the GUI:** Navigate to **System > Admin > Settings** and configure the **Two-Factor Authentication** setting."
+    },
+    {
+      "id": "2.3.1",
+      "title": "Ensure SNMP is Configured with Non-Default Community Strings (Manual) Profile Applicability: Level 1",
+      "description": "Default **SNMP (Simple Network Management Protocol)** community strings are well-known and can allow unauthorized access to system configuration and status information.",
+      "rationale": "Changing the default community strings prevents attackers from easily querying device information using common default values like `public` or `private`.",
+      "audit": "**In CLI:** Use `show system snmp sysinfo` to check if `set status` is `enable`. Then, use `show system snmp community` to verify that there are no community strings named `public` or `private`. **In the GUI:** Navigate to **System > SNMP** and verify community names.",
+      "remediation": "**In CLI:** Use `config system snmp community`, delete the default communities, and create new communities with strong, non-default names. **In the GUI:** Navigate to **System > SNMP**, and delete or modify any communities named `public` or `private`."
+    },
+    {
+      "id": "2.3.2",
+      "title": "Ensure SNMP is Configured to Use SNMPv3 (Manual) Profile Applicability: Level 2",
+      "description": "**SNMPv3** is the only version of SNMP that provides **encryption** and **authentication** for management traffic, protecting sensitive data.",
+      "rationale": "Using SNMPv3 ensures that management traffic is encrypted and authenticated, preventing eavesdropping and unauthorized configuration changes.",
+      "audit": "**In CLI:** Use `show system snmp community` and verify that all communities configured have `set v3-status enable` and include a configured `user` under the community. **In the GUI:** Navigate to **System > SNMP** and verify that only SNMPv3 communities are configured.",
+      "remediation": "**In CLI:** Use `config system snmp user` to create v3 users, then `config system snmp community` to configure the community to use v3 and map the user. **In the GUI:** Navigate to **System > SNMP**, create a new SNMPv3 user, and ensure only v3 communities are active."
+    },
+    {
+      "id": "2.4.1",
+      "title": "Ensure Local-In Policy is Configured with Restricted Access (Manual) Profile Applicability: Level 2",
+      "description": "**Local-in policies** control traffic destined for the FortiGate itself (e.g., SSH, HTTPS). These policies should be explicitly configured to restrict the source IP addresses allowed to access the FortiGate.",
+      "rationale": "Explicitly restricting management access using `local-in` policies provides a granular and secure method for controlling who can access the FortiGate's administrative services.",
+      "audit": "**In CLI:** Use `show firewall local-in-policy` and verify that the configured policies restrict access by source IP/network. **In the GUI:** Navigate to **Policy & Objects > Local-in Policy** and verify that policies use granular source addresses.",
+      "remediation": "**In CLI:** Use `config firewall local-in-policy` to create new policies or modify existing ones to include specific `srcaddr` (source address) objects. **In the GUI:** Navigate to **Policy & Objects > Local-in Policy** and edit policies to specify trusted source IP addresses."
+    },
+    {
+      "id": "3.1.1",
+      "title": "Ensure an explicit deny policy is at the bottom of the policy list (Manual) Profile Applicability: Level 1",
+      "description": "All traffic not explicitly allowed by a security policy should be explicitly denied by a final policy. This ensures that only authorized traffic passes through the firewall.",
+      "rationale": "An explicit deny policy provides a comprehensive, known point of failure and logging for all unwanted traffic, preventing accidental allowance of traffic.",
+      "audit": "**In CLI:** Use `show firewall policy` and verify that the last policy in the list is a **Deny** policy that logs traffic. **In the GUI:** Navigate to **Policy & Objects > Firewall Policy** and verify that the last policy has an **Action** of **Deny** and **Logging** enabled.",
+      "remediation": "**In GUI:** Create a new policy at the bottom with **Action** set to **DENY**, **Source** and **Destination** as **all**, **Services** as **ALL**, and **Logging** enabled. **In CLI:** Use `config firewall policy`, then `edit <next_available_id>`, and configure it as a deny-all policy."
+    },
+    {
+      "id": "3.1.2",
+      "title": "Ensure policies are configured to use granular services (Manual) Profile Applicability: Level 1",
+      "description": "Security policies should only allow the **minimum required services (ports/protocols)**, rather than allowing **ALL** services, to reduce the attack surface.",
+      "rationale": "Using granular services follows the **principle of least privilege** and limits the types of traffic that can traverse the firewall, reducing the exposure to attacks.",
+      "audit": "**In GUI:** Navigate to **Policy & Objects > Firewall Policy** and verify that the **Service** column for all policies does not use the **ALL** predefined object unless absolutely necessary and justified. **In CLI:** Use `show firewall policy` and check the `set service` parameter.",
+      "remediation": "**In GUI:** For policies using **ALL**, create or select an Address Group or Service Group that contains only the required services. **In CLI:** Modify the policy using `config firewall policy`, then `edit <id>`, and `set service <granular_service_object>`."
+    },
+    {
+      "id": "3.1.3",
+      "title": "Ensure Policies are Configured with Traffic Logging (Manual) Profile Applicability: Level 1",
+      "description": "Logging traffic that matches security policies is essential for **auditing, troubleshooting, and detecting potential security incidents**.",
+      "rationale": "Logging provides the necessary visibility into network activity for security monitoring, incident response, and compliance.",
+      "audit": "**In GUI:** Navigate to **Policy & Objects > Firewall Policy** and verify that **Log Violation Traffic** and **Log Allowed Traffic** (or at least one of them, depending on the policy action) is enabled. **In CLI:** Use `show firewall policy` and verify that `set logtraffic` is **not** `disable` (i.e., set to `all` or `utm`).",
+      "remediation": "**In GUI:** For policies without logging, click **Edit**, and enable **Log Allowed Traffic** or **Log Violation Traffic**. **In CLI:** Use `config firewall policy`, then `edit <id>`, and `set logtraffic all`."
+    },
+    {
+      "id": "3.2.1",
+      "title": "Ensure Security Profiles are Applied to Policies (Manual) Profile Applicability: Level 1",
+      "description": "Applying **Security Profiles (UTM features)** to traffic is critical for deep packet inspection and protection against threats like viruses, intrusion attempts, and malicious websites.",
+      "rationale": "Security profiles provide essential, in-depth protection beyond basic port/protocol filtering, leveraging FortiGate's advanced threat detection capabilities.",
+      "audit": "**In GUI:** Navigate to **Policy & Objects > Firewall Policy** and verify that security profiles (e.g., **Antivirus, Web Filter, IPS, Application Control**) are enabled and configured on all appropriate policies. **In CLI:** Use `show firewall policy` and verify that UTM features like `set av-profile`, `set webfilter-profile`, `set ips-sensor`, etc., are configured.",
+      "remediation": "**In GUI:** Edit policies, enable **UTM Security Profiles**, and select the appropriate, configured profiles. **In CLI:** Use `config firewall policy`, then `edit <id>`, and enable the desired security features (e.g., `set av-profile default`)."
+    },
+    {
+      "id": "4.1.1",
+      "title": "Ensure Antivirus is Enabled and Set to Block (Manual) Profile Applicability: Level 1",
+      "description": "**Antivirus (AV)** protection must be enabled on policies to scan network traffic for known malware and viruses. The action should be set to **Block** to prevent infection.",
+      "rationale": "Real-time AV scanning of network traffic is a fundamental layer of defense against file-based malware and viruses.",
+      "audit": "**In GUI:** Navigate to **Security Profiles > AntiVirus** and verify that the profile applied to policies is configured to use the **Flow-based** inspection mode with an action of **Block**. **In CLI:** Use `show antivirus profile` and verify that `set inspection-mode` is `flow` and `set action` is `block`.",
+      "remediation": "**In GUI:** Edit the AV profile, set **Inspection Mode** to **Flow-based**, and set **Default Action** to **Block**. **In CLI:** Use `config antivirus profile`, then `edit <profile_name>`, and set the mode and action."
+    },
+    {
+      "id": "4.2.1",
+      "title": "Ensure Intrusion Prevention System (IPS) is Enabled (Manual) Profile Applicability: Level 1",
+      "description": "**Intrusion Prevention System (IPS)** should be enabled on policies to detect and block malicious traffic patterns, exploits, and network attacks.",
+      "rationale": "IPS provides crucial defense against known vulnerabilities and exploit attempts, protecting systems from compromise.",
+      "audit": "**In GUI:** Navigate to **Security Profiles > Intrusion Prevention** and verify that an IPS sensor is created and applied to policies. **In CLI:** Use `show ips sensor` and ensure the sensor has rules enabled and is applied to policies (checked via `show firewall policy`).",
+      "remediation": "**In GUI:** Create or edit an IPS sensor, ensure appropriate filters are enabled, and then apply the sensor to security policies. **In CLI:** Use `config ips sensor` to configure the sensor, and then apply it to policies using `set ips-sensor <sensor_name>` under `config firewall policy`."
+    },
+    {
+      "id": "4.3.1",
+      "title": "Ensure Web Filter is Enabled (Manual) Profile Applicability: Level 1",
+      "description": "**Web Filtering** should be enabled to control user access to malicious, inappropriate, or non-work-related websites based on URL category.",
+      "rationale": "Web filtering is necessary to prevent users from visiting sites that host malware, phishing content, or content that violates organizational policy.",
+      "audit": "**In GUI:** Navigate to **Security Profiles > Web Filter** and verify that a profile is created with appropriate filters enabled and is applied to policies. **In CLI:** Use `show webfilter profile` and verify that `set web-filter-active` is `enable` and that static or FortiGuard categories are being blocked/warned.",
+      "remediation": "**In GUI:** Create or edit a Web Filter profile, ensure FortiGuard categories are enabled, and set the action (Block/Warning) for malicious/unwanted categories. Apply to security policies. **In CLI:** Use `config webfilter profile` to configure, and then apply it to policies using `set webfilter-profile <profile_name>` under `config firewall policy`."
+    },
+    {
+      "id": "4.4.1",
+      "title": "Ensure Application Control is Enabled (Manual) Profile Applicability: Level 1",
+      "description": "**Application Control** should be used to monitor and regulate applications based on their type, providing granular control over network use beyond port numbers.",
+      "rationale": "Application control prevents the use of unauthorized or high-risk applications, which can consume bandwidth, introduce risk, or violate policy.",
+      "audit": "**In GUI:** Navigate to **Security Profiles > Application Control** and verify that a profile is created with appropriate application filters enabled and is applied to policies. **In CLI:** Use `show application list` and verify that applications or categories are set to `block` or `monitor`.",
+      "remediation": "**In GUI:** Create or edit an Application Control profile, select applications/categories to block, and apply the profile to security policies. **In CLI:** Use `config application list` to configure, and then apply it to policies using `set application-list <profile_name>` under `config firewall policy`."
+    },
+    {
+      "id": "4.5.1",
+      "title": "Ensure SSL Inspection is Enabled (Manual) Profile Applicability: Level 1",
+      "description": "**SSL/TLS encrypted traffic** makes up a large portion of network traffic. **Deep Inspection (Full SSL Inspection)** must be enabled to allow UTM features (AV, IPS, Web Filter) to inspect encrypted traffic.",
+      "rationale": "Without SSL Inspection, up to 70% of network traffic may bypass critical security controls, leaving the network vulnerable to threats hidden in encrypted tunnels.",
+      "audit": "**In GUI:** Navigate to **Policy & Objects > Firewall Policy** and verify that a valid **SSL Inspection** profile is selected. **In CLI:** Use `show firewall policy` and verify that `set ssl-ssh-profile` is set to a profile other than `deep-inspection-disabled`.",
+      "remediation": "**In GUI:** Create or edit an **SSL Inspection** profile (Deep Inspection is recommended), and then apply it to the relevant security policies. **In CLI:** Use `config firewall ssl-ssh-profile` to configure, and then apply it to policies using `set ssl-ssh-profile <profile_name>` under `config firewall policy`."
+    },
+    {
+      "id": "5.1.1",
+      "title": "Enable Compromised Host Quarantine (Manual) Profile Applicability: Level 2",
+      "description": "Configuring **Compromised Host Quarantine** automatically isolates devices identified as infected or compromised, preventing them from spreading malware or causing further damage.",
+      "rationale": "Automatic quarantine limits the lateral movement of threats within the network, significantly reducing the impact of an infection.",
+      "audit": "**In GUI:** Navigate to **Security Fabric > Settings** and verify that **Compromised Host Quarantine** is enabled and configured with the appropriate quarantine actions. **In CLI:** Use `show system global` and verify `set compromised-host-quarantine` is `enable`.",
+      "remediation": "**In GUI:** Navigate to **Security Fabric > Settings**, enable **Compromised Host Quarantine**, and configure the quarantine settings. **In CLI:** Use `config system global` and set `set compromised-host-quarantine enable`."
+    },
+    {
+      "id": "6.1.1",
+      "title": "Apply a Trusted Signed Certificate for VPN Portal (Manual) Profile Applicability: Level 1",
+      "description": "Using a **trusted, non-default signed certificate** for the **SSL VPN Portal** ensures user trust and protects against man-in-the-middle attacks.",
+      "rationale": "A trusted certificate validates the identity of the VPN gateway, preventing users from connecting to a malicious look-alike and securing the login process.",
+      "audit": "**In GUI:** Navigate to **VPN > SSL-VPN Settings** and verify that the **Server Certificate** is **not** set to `Fortinet_Factory`. **In CLI:** Use `show vpn ssl settings` and verify that `set servercert` is **not** set to `Fortinet_Factory`.",
+      "remediation": "**In GUI:** Import or generate a trusted certificate, then navigate to **VPN > SSL-VPN Settings** and select the trusted certificate from the **Server Certificate** dropdown. **In CLI:** Use `config vpn ssl settings` and set `set servercert <certificate_name>`."
+    },
+    {
+      "id": "6.1.2",
+      "title": "Enable Limited TLS Versions for SSL VPN (Manual) Profile Applicability: Level 1",
+      "description": "Only use strong, modern **Transport Layer Security (TLS)** versions (like TLS 1.2 or 1.3) for **SSL VPN** to protect the confidentiality and integrity of remote access sessions.",
+      "rationale": "Limiting the use of older, insecure TLS versions mitigates risks associated with known vulnerabilities in those protocols, securing remote connectivity.",
+      "audit": "**In GUI:** Navigate to **VPN > SSL-VPN Settings** and check the **SSL-VPN Minimum TLS Version** setting. **In CLI:** Use `show vpn ssl settings` and verify that `set ssl-max-proto-ver` is set to a secure version like `tlsv1-3` or `tlsv1-2`.",
+      "remediation": "**In GUI:** Navigate to **VPN > SSL-VPN Settings** and set the **SSL-VPN Minimum TLS Version** to TLS 1.2 or higher. **In CLI:** Use `config vpn ssl settings` and set `set ssl-max-proto-ver tlsv1-2`."
+    },
+    {
+      "id": "7.1.1",
+      "title": "Enable Event Logging (Automated) Profile Applicability: Level 1",
+      "description": "**Event logging** captures important administrative and system events, which are crucial for security monitoring, troubleshooting, and compliance.",
+      "rationale": "Event logs provide a detailed history of administrative actions and system state changes, which is essential for forensic analysis during an incident.",
+      "audit": "**In GUI:** Navigate to **Log & Report > Log Settings** and verify that **Event Logging** is enabled. **In CLI:** Use `show log setting` and verify that `set status` under `config log eventfilter` is `enable`.",
+      "remediation": "**In CLI:** Use `config log eventfilter` and `set status enable`. **In the GUI:** Navigate to **Log & Report > Log Settings** and enable **Event Logging**."
+    },
+    {
+      "id": "7.2.1",
+      "title": "Encrypt Log Transmission to FortiAnalyzer / FortiManager (Manual) Profile Applicability: Level 1",
+      "description": "Log traffic sent to an external collector (like **FortiAnalyzer** or **FortiManager**) must be **encrypted** to prevent eavesdropping and tampering of security evidence.",
+      "rationale": "Encrypted log transmission ensures the confidentiality and integrity of security logs, maintaining the chain of custody for audit and forensic purposes.",
+      "audit": "**In GUI:** Navigate to **Log & Report > Log Settings** and verify that **Reliable Connection** is enabled for the FortiAnalyzer/FortiManager setting. **In CLI:** Use `show log fortianalyzer setting` and verify `set reliable` is `enable`.",
+      "remediation": "**In GUI:** Navigate to **Log & Report > Log Settings** and enable the **Reliable Connection** option for the remote log server. **In CLI:** Use `config log fortianalyzer setting` and set `set reliable enable`."
+    },
+    {
+      "id": "7.3.1",
+      "title": "Centralized Logging and Reporting (Manual) Profile Applicability: Level 1",
+      "description": "Configuring a **Centralized Logging and Reporting** system (**FortiAnalyzer** or **FortiManager**) is a security best practice for long-term storage, correlation, and analysis of security logs.",
+      "rationale": "Centralized logging provides comprehensive, real-time threat analysis and immutable storage, which is critical for security monitoring and compliance requirements.",
+      "audit": "**In GUI:** Navigate to **Log & Report > Log Settings** and verify that a FortiAnalyzer/FortiManager is configured under **FortiAnalyzer/FortiManager Settings**. **In CLI:** Use `show log fortianalyzer setting` and verify that `set status` is `enable` and `set server` is configured.",
+      "remediation": "**In GUI:** Navigate to **Log & Report > Log Settings**, enable FortiAnalyzer/FortiManager, and enter the IP address. **In CLI:** Use `config log fortianalyzer setting`, set `set status enable`, and configure the server IP address."
+    }
+  ]
+}
